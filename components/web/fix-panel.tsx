@@ -318,7 +318,7 @@ export function FixPanel({ activeKind, onClose }: { activeKind: IssueKind | null
             <button
               type="button"
               onClick={() => setAiOpen(true)}
-              className="group flex items-center gap-2 rounded-lg px-1 py-0.5 text-left text-[13px] font-medium text-primary hover:text-accent focus-visible:text-accent"
+              className="group flex items-center gap-2 rounded-lg px-1.5 py-1 text-left text-[13px] font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
               Or tell Toggl AI what happened

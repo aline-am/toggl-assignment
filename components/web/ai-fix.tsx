@@ -87,7 +87,7 @@ export function AiFix({ onBack, onApplied }: { onBack: () => void; onApplied: ()
           type="button"
           onClick={onBack}
           aria-label="Back to review"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full hover:text-accent focus-visible:text-accent"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
         </button>
@@ -110,7 +110,7 @@ export function AiFix({ onBack, onApplied }: { onBack: () => void; onApplied: ()
           <button
             type="button"
             onClick={() => setText(SUGGESTION)}
-            className="flex flex-col items-start gap-1 rounded-xl border border-dashed bg-card p-3 text-left transition-colors hover:border-accent hover:text-accent focus-visible:text-accent"
+            className="flex flex-col items-start gap-1 rounded-xl border border-dashed bg-card p-3 text-left transition-colors hover:border-primary/60 hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Try</span>
             <span className="text-[13px] leading-relaxed">{`“${SUGGESTION}”`}</span>
@@ -191,7 +191,7 @@ export function AiFix({ onBack, onApplied }: { onBack: () => void; onApplied: ()
                 setText(phase.prompt)
                 setPhase({ step: 'ask' })
               }}
-              className="h-10 flex-1 rounded-lg border text-[14px] font-medium hover:border-accent hover:text-accent focus-visible:text-accent"
+              className="h-10 flex-1 rounded-lg border text-[14px] font-medium transition-colors hover:border-primary/60 hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Edit message
             </button>
