@@ -102,7 +102,15 @@ export function WebTopbar({ onStopRequest }: { onStopRequest: () => void }) {
   )
 }
 
-export function Toolbar({ panelOpen, onTogglePanel }: { panelOpen: boolean; onTogglePanel: () => void }) {
+export function Toolbar({
+  panelOpen,
+  panelAvailable,
+  onTogglePanel,
+}: {
+  panelOpen: boolean
+  panelAvailable: boolean
+  onTogglePanel: () => void
+}) {
   return (
     <div className="flex h-14 shrink-0 items-center justify-between gap-3 px-6 pb-2">
       <div className="flex h-10 w-[270px] items-center justify-between rounded-lg border px-2">
@@ -134,6 +142,7 @@ export function Toolbar({ panelOpen, onTogglePanel }: { panelOpen: boolean; onTo
           </span>
         </div>
         <Settings className="mx-1 size-[18px]" aria-hidden="true" />
+        {panelAvailable && (
         <button
           type="button"
           onClick={onTogglePanel}
@@ -146,6 +155,7 @@ export function Toolbar({ panelOpen, onTogglePanel }: { panelOpen: boolean; onTo
         >
           <PanelRight className="size-[18px]" aria-hidden="true" />
         </button>
+        )}
       </div>
     </div>
   )
