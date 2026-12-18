@@ -7,7 +7,7 @@ import {
   applyAll,
   applyOption,
   chosenOption,
-  planNameAt,
+  gapLogName,
   type Choices,
   type Issue,
   type IssueKind,
@@ -265,7 +265,7 @@ export function FixPanel({ activeKind, onClose }: { activeKind: IssueKind | null
         <ManualFix
           key={manual.id}
           issue={manual}
-          planName={planNameAt(snap.entries, manual.start)}
+          planName={gapLogName(snap.entries, manual.start, manual.end)}
           onCancel={() => setManual(null)}
           onSaved={() => {
             markFixed(manual, 'Edited manually')

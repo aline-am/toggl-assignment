@@ -37,6 +37,13 @@ export function planNameAt(entries: Entry[], minute: number) {
   return block ? block.description.split(' · ')[0] : 'Client work'
 }
 
+export function gapLogName(entries: Entry[], start: number, end: number) {
+  const logged = entries.filter((e) => e.kind === 'logged')
+  const neighbor =
+    logged.find((e) => e.end === start) ?? logged.find((e) => e.start === end)
+  return neighbor ? neighbor.description : planNameAt(entries, start)
+}
+
 export function findIssues(snap: Snapshot, nowMin: number): Issue[] {
   const { entries, dismissed } = snap
   const dayStart = YESTERDAY_INDEX * DAY
@@ -121,7 +128,7 @@ export function findIssues(snap: Snapshot, nowMin: number): Issue[] {
     if (end - start < 15) continue
     const id = `gap:${start}-${end}`
     if (dismissed.includes(id)) continue
-    const name = planNameAt(entries, start)
+    const name = gapLogName(entries, start, end)
     issues.push({
       id,
       kind: 'gap',
@@ -216,7 +223,7 @@ export function applyOption(snap: Snapshot, issue: Issue, optionId: string): Sna
             kind: 'logged',
             start: issue.start,
             end: issue.end,
-            description: planNameAt(entries, issue.start),
+            description: gapLogName(entries, issue.start, issue.end),
             project: PROJECT.name,
             device: 'web',
           },
