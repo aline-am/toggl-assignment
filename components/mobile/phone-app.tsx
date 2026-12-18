@@ -46,7 +46,7 @@ function SyncToast() {
     if (!sync || sync.source !== 'web') return
     setPhase('syncing')
     const a = setTimeout(() => setPhase('done'), 800)
-    const b = setTimeout(() => setPhase(null), 3600)
+    const b = setTimeout(() => setPhase(null), 6600)
     return () => {
       clearTimeout(a)
       clearTimeout(b)
@@ -84,7 +84,7 @@ function ReminderPreview() {
       return
     }
     const a = setTimeout(() => setVisible(true), 900)
-    const b = setTimeout(() => setVisible(false), 7500)
+    const b = setTimeout(() => setVisible(false), 10500)
     return () => {
       clearTimeout(a)
       clearTimeout(b)
@@ -107,9 +107,9 @@ function ReminderPreview() {
         </p>
         <p className="text-[14px] font-semibold leading-snug">{'\u201CDesign sprint \u00B7 part 2\u201D ended at 5:00 PM'}</p>
         <p className="text-[13px] leading-snug text-foreground/80">Your timer is still running. Stop it at 5:00 PM?</p>
-        <div className="mt-2 flex gap-2">
-          <span className="rounded-full bg-secondary px-3 py-1 text-[12px] font-semibold text-primary">Stop at 5:00 PM</span>
+        <div className="mt-2 flex justify-end gap-2">
           <span className="rounded-full bg-muted px-3 py-1 text-[12px] font-medium">Keep running</span>
+          <span className="rounded-full bg-primary px-3 py-1 text-[12px] font-semibold text-primary-foreground">Stop at 5:00 PM</span>
         </div>
       </div>
     </div>

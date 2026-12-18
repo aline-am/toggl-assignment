@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { IssueKind } from '@/lib/issues'
 import { useScenario } from '@/lib/store'
+import { DesktopReminder } from './desktop-reminder'
 import { FixPanel } from './fix-panel'
 import { WebSidebar } from './web-sidebar'
 import { SummaryBar, Toolbar, WebTopbar } from './web-topbar'
@@ -49,7 +50,8 @@ export function WebApp() {
   }
 
   return (
-    <div className="flex h-full w-full bg-background text-foreground">
+    <div className="relative flex h-full w-full bg-background text-foreground">
+      <DesktopReminder />
       <WebSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <WebTopbar onStopRequest={handleStop} />

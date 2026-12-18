@@ -33,7 +33,7 @@ function SyncPill() {
   useEffect(() => {
     if (!sync || sync.source !== 'phone') return
     setFromPhone(true)
-    const t = setTimeout(() => setFromPhone(false), 3500)
+    const t = setTimeout(() => setFromPhone(false), 6500)
     return () => clearTimeout(t)
   }, [sync])
 
