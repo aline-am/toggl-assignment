@@ -1,7 +1,20 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ArrowRight, Check, CircleCheck, Layers, Pencil, Smartphone, Timer, TimerOff, Undo2, X } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  CircleCheck,
+  Layers,
+  Pencil,
+  Smartphone,
+  Sparkles,
+  Timer,
+  TimerOff,
+  Undo2,
+  X,
+} from 'lucide-react'
 import { fmtDur, fmtMoney } from '@/lib/format'
 import {
   applyAll,
@@ -13,6 +26,7 @@ import {
   type IssueKind,
 } from '@/lib/issues'
 import { ManualFix } from './manual-fix'
+import { AiFix } from './ai-fix'
 import { minutesForDay } from '@/lib/layout'
 import { PROJECT, YESTERDAY_INDEX } from '@/lib/scenario'
 import { useScenario } from '@/lib/store'
@@ -241,6 +255,7 @@ export function FixPanel({ activeKind, onClose }: { activeKind: IssueKind | null
     items: [],
   })
   const [manual, setManual] = useState<Issue | null>(null)
+  const [aiOpen, setAiOpen] = useState(false)
 
   const openKinds = new Set(issues.map((i) => i.kind))
   const fixed = (fixedState.key === resetKey ? fixedState.items : []).filter((f) => !openKinds.has(f.issue.kind))
@@ -273,6 +288,7 @@ export function FixPanel({ activeKind, onClose }: { activeKind: IssueKind | null
           }}
         />
       )}
+      {aiOpen && <AiFix onBack={() => setAiOpen(false)} onApplied={() => setAiOpen(false)} />}
       <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
         <div className="flex flex-col gap-0.5">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Review yesterday</p>
@@ -299,6 +315,15 @@ export function FixPanel({ activeKind, onClose }: { activeKind: IssueKind | null
               {issues.length === 1 ? '1 thing looks off' : `${issues.length} things look off`} before you can bill
               this day. We picked the likely fix — change it if we guessed wrong.
             </p>
+            <button
+              type="button"
+              onClick={() => setAiOpen(true)}
+              className="group flex items-center gap-2 rounded-lg px-1 py-0.5 text-left text-[13px] font-medium text-primary hover:text-accent focus-visible:text-accent"
+            >
+              <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+              Or tell Toggl AI what happened
+              <ChevronRight className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </button>
             {cards.map((card) =>
               card.type === 'fixed' ? (
                 <FixedCard key={`fixed-${card.issue.kind}`} issue={card.issue} note={card.note} />
