@@ -172,13 +172,6 @@ function FillConfirm({
             Fill as planned
           </button>
         </div>
-        <button
-          type="button"
-          onClick={onReview}
-          className="self-center text-[12px] font-medium text-muted-foreground hover:text-accent focus-visible:text-accent"
-        >
-          See other options
-        </button>
       </div>
     </div>
   )

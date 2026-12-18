@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ArrowRight, CircleCheck, Clock3, Folder, Pencil, SquareSplitVertical, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CircleCheck, Clock3, Folder, Pencil, SquareSplitVertical, Trash2, TriangleAlert } from 'lucide-react'
 import { fmtDur } from '@/lib/format'
 import { findIssues, type Issue } from '@/lib/issues'
 import { DAY, PROJECT, WEEK, type Entry, type Snapshot } from '@/lib/scenario'
@@ -197,19 +197,19 @@ export function ManualFix({
 
   return (
     <div className="absolute inset-0 z-30 flex flex-col bg-background animate-in fade-in slide-in-from-right-2">
-      <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
+      <div className="flex items-center gap-2 border-b px-3 py-4">
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label="Back to review"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full hover:text-accent focus-visible:text-accent"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+        </button>
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Fix manually</p>
           <h2 className="truncate text-[16px] font-semibold">{issue.title}</h2>
         </div>
-        <button
-          type="button"
-          onClick={onCancel}
-          aria-label="Close manual fix"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-secondary hover:text-primary"
-        >
-          <X className="size-4" aria-hidden="true" />
-        </button>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-muted/60 p-4">
