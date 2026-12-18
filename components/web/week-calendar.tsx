@@ -25,7 +25,12 @@ function DayHeader() {
         const logged = minutesForDay(snap.entries, i, nowMin, 'logged')
         const planned = minutesForDay(snap.entries, i, nowMin, 'planned')
         const isToday = i === TODAY_INDEX
-        const flagged = i === YESTERDAY_INDEX && issues.length > 0
+        const spillsIntoDay = issues.some(
+          (issue) =>
+            issue.kind === 'running' &&
+            snap.entries.some((e) => issue.entryIds.includes(e.id) && (e.end ?? nowMin) > i * DAY && e.start < i * DAY),
+        )
+        const flagged = (i === YESTERDAY_INDEX && issues.length > 0) || spillsIntoDay
         return (
           <div key={d.date} className="flex min-w-0 flex-1 items-center gap-2 border-l pl-3">
             <span
@@ -153,13 +158,16 @@ function DayColumn({ index, onIssueClick }: { index: number; onIssueClick: (k: I
               const option = gap.options.find((o) => o.recommended) ?? gap.options[0]
               commit('web', 'Gap filled from your plan', applyOption(snap, gap, option.id))
             }}
-            className="group absolute inset-x-0.5 flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-warning bg-warning-soft text-[11px] font-semibold leading-tight text-warning transition-colors hover:bg-warning/15"
+            aria-label={`${fmtDur(gap.end - gap.start)} untracked, fill from plan`}
+            title="Fill from plan"
+            className="@container group absolute inset-x-0.5 flex flex-col items-center justify-center gap-1 overflow-hidden rounded-md border-2 border-dashed border-warning bg-warning-soft px-0.5 text-center text-[10px] font-semibold leading-tight text-warning transition-colors hover:bg-warning/15"
             style={{ top: px(gap.start - dayStart), height: px(gap.end - gap.start) - 2 }}
           >
-            <span>{fmtDur(gap.end - gap.start)} untracked</span>
+            <span className="whitespace-nowrap">{fmtDur(gap.end - gap.start)}</span>
+            <span className="hidden @[64px]:inline">untracked</span>
             <span className="flex items-center gap-1 font-medium group-hover:underline">
-              <Copy className="size-3" aria-hidden="true" />
-              Fill from plan
+              <Copy className="size-3 shrink-0" aria-hidden="true" />
+              <span className="hidden @[88px]:inline">Fill from plan</span>
             </span>
           </button>
         ))}

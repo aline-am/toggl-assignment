@@ -30,7 +30,7 @@ function plannedEndAfter(entries: Entry[], start: number, dayEnd: number) {
   return ends.length > 0 ? Math.max(...ends) : start + 60
 }
 
-function planNameAt(entries: Entry[], minute: number) {
+export function planNameAt(entries: Entry[], minute: number) {
   const block = entries.find(
     (e) => e.kind === 'planned' && e.start <= minute && (e.end ?? 0) > minute,
   )

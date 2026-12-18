@@ -1,9 +1,18 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ArrowRight, Check, CircleCheck, Layers, Smartphone, Timer, TimerOff, Undo2, X } from 'lucide-react'
+import { ArrowRight, Check, CircleCheck, Layers, Pencil, Smartphone, Timer, TimerOff, Undo2, X } from 'lucide-react'
 import { fmtDur, fmtMoney } from '@/lib/format'
-import { applyAll, applyOption, chosenOption, type Choices, type Issue, type IssueKind } from '@/lib/issues'
+import {
+  applyAll,
+  applyOption,
+  chosenOption,
+  planNameAt,
+  type Choices,
+  type Issue,
+  type IssueKind,
+} from '@/lib/issues'
+import { ManualFix } from './manual-fix'
 import { minutesForDay } from '@/lib/layout'
 import { PROJECT, YESTERDAY_INDEX } from '@/lib/scenario'
 import { useScenario } from '@/lib/store'
@@ -15,18 +24,22 @@ const ICONS: Record<IssueKind, typeof Layers> = {
   running: Timer,
 }
 
+const KIND_ORDER: IssueKind[] = ['overlap', 'gap', 'running']
+
 function IssueCard({
   issue,
   active,
   selected,
   onSelect,
   onApply,
+  onManual,
 }: {
   issue: Issue
   active: boolean
   selected: string
   onSelect: (id: string) => void
   onApply: () => void
+  onManual: () => void
 }) {
   const Icon = ICONS[issue.kind]
   return (
@@ -84,13 +97,45 @@ function IssueCard({
           )
         })}
       </div>
-      <button
-        type="button"
-        onClick={onApply}
-        className="self-end text-[13px] font-semibold text-primary hover:underline"
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onManual}
+          className="flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium text-foreground/80 transition-colors hover:border-primary/50 hover:text-primary"
+        >
+          <Pencil className="size-3.5" aria-hidden="true" />
+          Fix manually
+        </button>
+        <button
+          type="button"
+          onClick={onApply}
+          className="flex h-8 items-center rounded-lg bg-primary px-3 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          Apply this fix
+        </button>
+      </div>
+    </article>
+  )
+}
+
+function FixedCard({ issue, note }: { issue: Issue; note: string }) {
+  const Icon = ICONS[issue.kind]
+  return (
+    <article className="flex items-center gap-3 rounded-xl border bg-card p-4 animate-in fade-in">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+        <Icon className="size-4" aria-hidden="true" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h3 className="truncate text-[14px] font-semibold leading-snug text-foreground/70">{issue.title}</h3>
+        <p className="truncate text-[12px] text-muted-foreground">{note}</p>
+      </div>
+      <span
+        role="status"
+        className="flex h-8 shrink-0 items-center gap-1 rounded-lg bg-secondary px-3 text-[13px] font-semibold text-primary"
       >
-        Apply this fix
-      </button>
+        <Check className="size-3.5" aria-hidden="true" />
+        Fixed
+      </span>
     </article>
   )
 }
@@ -177,8 +222,8 @@ function Resolved() {
           >
             <span
               className={cn(
-                'absolute top-0.5 size-5 rounded-full bg-background shadow transition-transform',
-                remindersOn ? 'translate-x-[18px]' : 'translate-x-0.5',
+                'absolute left-0.5 top-0.5 size-5 rounded-full bg-background shadow transition-transform',
+                remindersOn ? 'translate-x-4' : 'translate-x-0',
               )}
             />
           </button>
@@ -189,8 +234,25 @@ function Resolved() {
 }
 
 export function FixPanel({ activeKind, onClose }: { activeKind: IssueKind | null; onClose: () => void }) {
-  const { snap, issues, nowMin, commit } = useScenario()
+  const { snap, issues, nowMin, commit, resetKey } = useScenario()
   const [choices, setChoices] = useState<Choices>({})
+  const [fixedState, setFixedState] = useState<{ key: number; items: { issue: Issue; note: string }[] }>({
+    key: resetKey,
+    items: [],
+  })
+  const [manual, setManual] = useState<Issue | null>(null)
+
+  const openKinds = new Set(issues.map((i) => i.kind))
+  const fixed = (fixedState.key === resetKey ? fixedState.items : []).filter((f) => !openKinds.has(f.issue.kind))
+  const markFixed = (issue: Issue, note: string) =>
+    setFixedState((s) => ({
+      key: resetKey,
+      items: [...(s.key === resetKey ? s.items : []).filter((f) => f.issue.kind !== issue.kind), { issue, note }],
+    }))
+  const cards = [
+    ...issues.map((issue) => ({ type: 'open' as const, issue })),
+    ...fixed.map((f) => ({ type: 'fixed' as const, ...f })),
+  ].sort((a, b) => KIND_ORDER.indexOf(a.issue.kind) - KIND_ORDER.indexOf(b.issue.kind))
 
   const preview = useMemo(() => applyAll(snap, nowMin, choices), [snap, nowMin, choices])
   const before = minutesForDay(snap.entries, YESTERDAY_INDEX, nowMin, 'logged')
@@ -198,7 +260,19 @@ export function FixPanel({ activeKind, onClose }: { activeKind: IssueKind | null
   const planned = minutesForDay(snap.entries, YESTERDAY_INDEX, nowMin, 'planned')
 
   return (
-    <aside aria-label="Review yesterday" className="flex w-[372px] shrink-0 flex-col border-l bg-background">
+    <aside aria-label="Review yesterday" className="relative flex w-[372px] shrink-0 flex-col border-l bg-background">
+      {manual && (
+        <ManualFix
+          key={manual.id}
+          issue={manual}
+          planName={planNameAt(snap.entries, manual.start)}
+          onCancel={() => setManual(null)}
+          onSaved={() => {
+            markFixed(manual, 'Edited manually')
+            setManual(null)
+          }}
+        />
+      )}
       <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
         <div className="flex flex-col gap-0.5">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Review yesterday</p>
@@ -225,18 +299,26 @@ export function FixPanel({ activeKind, onClose }: { activeKind: IssueKind | null
               {issues.length === 1 ? '1 thing looks off' : `${issues.length} things look off`} before you can bill
               this day. We picked the likely fix — change it if we guessed wrong.
             </p>
-            {issues.map((issue) => (
-              <IssueCard
-                key={issue.id}
-                issue={issue}
-                active={issue.kind === activeKind}
-                selected={chosenOption(issue, choices)}
-                onSelect={(id) => setChoices((c) => ({ ...c, [issue.kind]: id }))}
-                onApply={() =>
-                  commit('web', 'Thursday updated on the web', applyOption(snap, issue, chosenOption(issue, choices)))
-                }
-              />
-            ))}
+            {cards.map((card) =>
+              card.type === 'fixed' ? (
+                <FixedCard key={`fixed-${card.issue.kind}`} issue={card.issue} note={card.note} />
+              ) : (
+                <IssueCard
+                  key={card.issue.id}
+                  issue={card.issue}
+                  active={card.issue.kind === activeKind}
+                  selected={chosenOption(card.issue, choices)}
+                  onSelect={(id) => setChoices((c) => ({ ...c, [card.issue.kind]: id }))}
+                  onManual={() => setManual(card.issue)}
+                  onApply={() => {
+                    const optionId = chosenOption(card.issue, choices)
+                    const label = card.issue.options.find((o) => o.id === optionId)?.label ?? ''
+                    commit('web', 'Thursday updated on the web', applyOption(snap, card.issue, optionId))
+                    markFixed(card.issue, label)
+                  }}
+                />
+              ),
+            )}
           </div>
           <div className="flex flex-col gap-3 border-t px-5 py-4">
             <div className="flex items-center justify-between text-[13px]">
