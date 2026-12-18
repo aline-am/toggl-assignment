@@ -206,7 +206,7 @@ function Resolved() {
               Nudge me when a plan ends and a timer is still running
             </p>
             <p className="text-[12px] leading-relaxed text-muted-foreground">
-              {"Sent to your phone and desktop. Stop the timer at the plan's end time, right from the notification."}
+              {"Sent to your phone and desktop. Stop the timer at the plan's end time, right from the notification. You can turn this off anytime in Admin settings."}
             </p>
           </div>
           <button
