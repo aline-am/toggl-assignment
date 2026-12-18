@@ -30,7 +30,7 @@ export const TODAY_INDEX = 4
 export const NOW_START_SEC = at(18, 9, 12) * 60 + 4
 
 export const PROJECT = {
-  name: 'Northwind Studio',
+  name: "Northwind's project",
   rate: 85,
 }
 
@@ -69,7 +69,7 @@ export function initialSnapshot(): Snapshot {
         kind: 'logged',
         start: at(17, 13),
         end: at(17, 14, 10),
-        description: 'Wireframe review',
+        description: 'Design sprint · part 1',
         project: PROJECT.name,
         device: 'web',
       },
@@ -78,7 +78,7 @@ export function initialSnapshot(): Snapshot {
         kind: 'logged',
         start: at(17, 13, 50),
         end: at(17, 14, 30),
-        description: 'Client feedback notes',
+        description: 'Design sprint · part 1',
         project: PROJECT.name,
         device: 'web',
       },
@@ -87,7 +87,7 @@ export function initialSnapshot(): Snapshot {
         kind: 'logged',
         start: at(17, 16, 30),
         end: null,
-        description: 'Call with Northwind',
+        description: 'Design sprint · part 1',
         project: PROJECT.name,
         device: 'phone',
       },

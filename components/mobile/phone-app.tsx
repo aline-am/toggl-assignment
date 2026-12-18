@@ -105,7 +105,7 @@ function ReminderPreview() {
           <span className="font-semibold uppercase tracking-wide">Toggl Track</span>
           <span>Preview</span>
         </p>
-        <p className="text-[14px] font-semibold leading-snug">{'\u201CDesign sprint\u201D ended at 5:00 PM'}</p>
+        <p className="text-[14px] font-semibold leading-snug">{'\u201CDesign sprint \u00B7 part 2\u201D ended at 5:00 PM'}</p>
         <p className="text-[13px] leading-snug text-foreground/80">Your timer is still running. Stop it at 5:00 PM?</p>
         <div className="mt-2 flex gap-2">
           <span className="rounded-full bg-secondary px-3 py-1 text-[12px] font-semibold text-primary">Stop at 5:00 PM</span>

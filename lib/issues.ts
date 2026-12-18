@@ -62,12 +62,12 @@ export function findIssues(snap: Snapshot, nowMin: number): Issue[] {
           end,
           entryIds: [a.id, b.id],
           title: `Two logs overlap by ${fmtDur(end - start)}`,
-          body: `${quote(a.description)} and ${quote(b.description)} both cover ${fmtTime(start)}–${fmtTime(end)}, so that time is billed twice.`,
+          body: `Your ${fmtTime(a.start)} and ${fmtTime(b.start)} logs both cover ${fmtTime(start)}–${fmtTime(end)}, so that time is billed twice.`,
           options: contained
             ? [
                 {
                   id: 'remove-b',
-                  label: `Remove ${quote(b.description)}`,
+                  label: `Remove the ${fmtTime(b.start)} log`,
                   detail: 'It sits entirely inside the other log',
                   recommended: true,
                 },
@@ -75,13 +75,13 @@ export function findIssues(snap: Snapshot, nowMin: number): Issue[] {
             : [
                 {
                   id: 'trim-b',
-                  label: `Start ${quote(b.description)} at ${fmtTime(a.end as number)}`,
+                  label: `Start the ${fmtTime(b.start)} log at ${fmtTime(a.end as number)}`,
                   detail: 'Keeps every minute, removes the double count',
                   recommended: true,
                 },
                 {
                   id: 'trim-a',
-                  label: `End ${quote(a.description)} at ${fmtTime(b.start)}`,
+                  label: `End the ${fmtTime(a.start)} log at ${fmtTime(b.start)}`,
                   detail: 'Gives the overlap to the later log',
                 },
               ],
