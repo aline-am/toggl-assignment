@@ -2,7 +2,7 @@
 
 An interactive prototype for the Toggl home assignment. A freelancer opens Toggl on Friday morning, finds that Thursday's time is wrong, fixes it on the web in seconds, and sees the corrected record on their phone right away.
 
-**Live prototype:** _add the deployed URL here_
+**Live prototype:** toggl-assignment-ten.vercel.app
 
 The web app and the iPhone app are shown side by side and share one live state, so every change on one appears on the other.
 
