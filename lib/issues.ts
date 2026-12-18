@@ -147,16 +147,22 @@ export function findIssues(snap: Snapshot, nowMin: number): Issue[] {
   }
 
   for (const e of entries) {
-    if (e.kind !== 'logged' || e.end !== null || e.start >= TODAY_INDEX * DAY) continue
-    const stopAt = plannedEndAfter(entries, e.start, (Math.floor(e.start / DAY) + 1) * DAY)
+    if (e.kind !== 'logged' || e.start >= TODAY_INDEX * DAY) continue
+    const startDayEnd = (Math.floor(e.start / DAY) + 1) * DAY
+    const stillRunning = e.end === null
+    if (!stillRunning && (e.end as number) <= startDayEnd) continue
+    const stopAt = plannedEndAfter(entries, e.start, startDayEnd)
+    const ranFor = (e.end ?? nowMin) - e.start
     issues.push({
       id: `running:${e.id}`,
       kind: 'running',
       start: e.start,
       end: dayEnd,
       entryIds: [e.id],
-      title: 'A timer has been running since yesterday',
-      body: `${quote(e.description)} started on your phone at ${fmtTime(e.start)} and has been running for ${fmtDur(nowMin - e.start)}.`,
+      title: stillRunning ? 'A timer has been running since yesterday' : 'A timer ran overnight',
+      body: stillRunning
+        ? `${quote(e.description)} started on your phone at ${fmtTime(e.start)} and has been running for ${fmtDur(ranFor)}.`
+        : `${quote(e.description)} started on your phone at ${fmtTime(e.start)} and was only stopped this morning — ${fmtDur(ranFor)} logged.`,
       options: [
         {
           id: 'stop-plan',

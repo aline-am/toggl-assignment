@@ -9,7 +9,7 @@ import { SummaryBar, Toolbar, WebTopbar } from './web-topbar'
 import { WeekCalendar } from './week-calendar'
 
 export function WebApp() {
-  const { snap } = useScenario()
+  const { snap, nowMin, commit } = useScenario()
   const timerRunning = snap.entries.some((e) => e.kind === 'logged' && e.end === null)
 
   const [reviewUnlocked, setReviewUnlocked] = useState(false)
@@ -38,6 +38,11 @@ export function WebApp() {
   }
 
   const handleStop = () => {
+    const stopAt = Math.floor(nowMin)
+    commit('web', 'Timer stopped on the web', {
+      ...snap,
+      entries: snap.entries.map((e) => (e.kind === 'logged' && e.end === null ? { ...e, end: stopAt } : e)),
+    })
     setReviewUnlocked(true)
     setPanelOpen(true)
     setActiveKind('running')
