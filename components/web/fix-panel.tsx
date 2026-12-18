@@ -46,7 +46,7 @@ function IssueCard({
     <article
       className={cn(
         'flex flex-col gap-3 rounded-xl border bg-card p-4 transition-shadow animate-in fade-in slide-in-from-right-2',
-        active && 'border-warning shadow-[0_0_0_3px_var(--warning-soft)]',
+        active && 'shadow-sm',
       )}
     >
       <header className="flex gap-3">

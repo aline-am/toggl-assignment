@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-import { Copy, Minus, Play, Plus, TriangleAlert } from 'lucide-react'
-import { fmtClock, fmtDur, fmtHour } from '@/lib/format'
-import { applyOption, type IssueKind } from '@/lib/issues'
+import { useEffect, useRef, useState } from 'react'
+import { Minus, Play, Plus, TriangleAlert, X } from 'lucide-react'
+import { fmtClock, fmtDur, fmtHour, fmtTime } from '@/lib/format'
+import { applyOption, type Issue, type IssueKind } from '@/lib/issues'
 import { minutesForDay, segmentsForDay, type Segment } from '@/lib/layout'
 import { DAY, TODAY_INDEX, WEEK, YESTERDAY_INDEX } from '@/lib/scenario'
 import { useScenario } from '@/lib/store'
@@ -103,8 +103,90 @@ function LoggedBlock({
   )
 }
 
+function FillConfirm({
+  gap,
+  top,
+  onCancel,
+  onReview,
+  onConfirm,
+}: {
+  gap: Issue
+  top: number
+  onCancel: () => void
+  onReview: () => void
+  onConfirm: () => void
+}) {
+  const option = gap.options.find((o) => o.recommended) ?? gap.options[0]
+  const confirmRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    confirmRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onCancel])
+
+  return (
+    <div
+      role="dialog"
+      aria-labelledby="fill-confirm-title"
+      className="absolute left-[calc(200%+8px)] z-30 flex w-64 flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-lg animate-in fade-in zoom-in-95"
+      style={{ top }}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            {fmtDur(gap.end - gap.start)} untracked
+          </span>
+          <h3 id="fill-confirm-title" className="text-[14px] font-semibold leading-snug text-pretty">
+            {option.label}?
+          </h3>
+        </div>
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label="Close"
+          className="-mr-1 -mt-1 rounded-md p-1 text-muted-foreground hover:text-accent focus-visible:text-accent"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+      <p className="text-[12px] leading-relaxed text-muted-foreground">
+        {fmtTime(gap.start)}–{fmtTime(gap.end)} will be logged exactly as you planned it. You can change it later.
+      </p>
+      <div className="flex flex-col gap-2">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="flex-1 whitespace-nowrap rounded-lg border px-3 py-1.5 text-[12px] font-medium hover:text-accent focus-visible:text-accent"
+          >
+            Cancel
+          </button>
+          <button
+            ref={confirmRef}
+            type="button"
+            onClick={onConfirm}
+            className="flex-1 whitespace-nowrap rounded-lg bg-primary px-3 py-1.5 text-[12px] font-semibold text-primary-foreground hover:opacity-90"
+          >
+            Fill as planned
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={onReview}
+          className="self-center text-[12px] font-medium text-muted-foreground hover:text-accent focus-visible:text-accent"
+        >
+          See other options
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function DayColumn({ index, onIssueClick }: { index: number; onIssueClick: (k: IssueKind) => void }) {
   const { snap, nowMin, issues, commit } = useScenario()
+  const [confirmGap, setConfirmGap] = useState<Issue | null>(null)
   const logged = segmentsForDay(snap.entries, index, nowMin, 'logged')
   const planned = segmentsForDay(snap.entries, index, nowMin, 'planned')
   const dayStart = index * DAY
@@ -154,23 +236,32 @@ function DayColumn({ index, onIssueClick }: { index: number; onIssueClick: (k: I
           <button
             key={gap.id}
             type="button"
-            onClick={() => {
-              const option = gap.options.find((o) => o.recommended) ?? gap.options[0]
-              commit('web', 'Gap filled from your plan', applyOption(snap, gap, option.id))
-            }}
-            aria-label={`${fmtDur(gap.end - gap.start)} untracked, fill from plan`}
-            title="Fill from plan"
-            className="@container group absolute inset-x-0.5 flex flex-col items-center justify-center gap-1 overflow-hidden rounded-md border-2 border-dashed border-warning bg-warning-soft px-0.5 text-center text-[10px] font-semibold leading-tight text-warning transition-colors hover:bg-warning/15"
+            onClick={() => setConfirmGap(confirmGap?.id === gap.id ? null : gap)}
+            aria-label={`${fmtDur(gap.end - gap.start)} untracked, review`}
+            aria-expanded={confirmGap?.id === gap.id}
+            className="absolute inset-x-0.5 flex flex-col items-center justify-center overflow-hidden rounded-md border-2 border-dashed border-warning bg-warning-soft px-0.5 text-center text-[10px] font-semibold leading-tight text-warning transition-colors hover:bg-warning/15"
             style={{ top: px(gap.start - dayStart), height: px(gap.end - gap.start) - 2 }}
           >
             <span className="whitespace-nowrap">{fmtDur(gap.end - gap.start)}</span>
-            <span className="hidden @[64px]:inline">untracked</span>
-            <span className="flex items-center gap-1 font-medium group-hover:underline">
-              <Copy className="size-3 shrink-0" aria-hidden="true" />
-              <span className="hidden @[88px]:inline">Fill from plan</span>
-            </span>
+            <span>untracked</span>
           </button>
         ))}
+        {confirmGap && (
+          <FillConfirm
+            gap={confirmGap}
+            top={px(confirmGap.start - dayStart)}
+            onCancel={() => setConfirmGap(null)}
+            onReview={() => {
+              setConfirmGap(null)
+              onIssueClick('gap')
+            }}
+            onConfirm={() => {
+              const option = confirmGap.options.find((o) => o.recommended) ?? confirmGap.options[0]
+              commit('web', 'Gap filled from your plan', applyOption(snap, confirmGap, option.id))
+              setConfirmGap(null)
+            }}
+          />
+        )}
       </div>
       <div className="absolute inset-y-0 left-1/2 right-0">
         {planned.map((seg) => (
