@@ -1,0 +1,264 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { ArrowRight, Check, CircleCheck, Layers, Smartphone, Timer, TimerOff, Undo2, X } from 'lucide-react'
+import { fmtDur, fmtMoney } from '@/lib/format'
+import { applyAll, applyOption, chosenOption, type Choices, type Issue, type IssueKind } from '@/lib/issues'
+import { minutesForDay } from '@/lib/layout'
+import { PROJECT, YESTERDAY_INDEX } from '@/lib/scenario'
+import { useScenario } from '@/lib/store'
+import { cn } from '@/lib/utils'
+
+const ICONS: Record<IssueKind, typeof Layers> = {
+  overlap: Layers,
+  gap: TimerOff,
+  running: Timer,
+}
+
+function IssueCard({
+  issue,
+  active,
+  selected,
+  onSelect,
+  onApply,
+}: {
+  issue: Issue
+  active: boolean
+  selected: string
+  onSelect: (id: string) => void
+  onApply: () => void
+}) {
+  const Icon = ICONS[issue.kind]
+  return (
+    <article
+      className={cn(
+        'flex flex-col gap-3 rounded-xl border bg-card p-4 transition-shadow animate-in fade-in slide-in-from-right-2',
+        active && 'border-warning shadow-[0_0_0_3px_var(--warning-soft)]',
+      )}
+    >
+      <header className="flex gap-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning-soft text-warning">
+          <Icon className="size-4" aria-hidden="true" />
+        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <h3 className="text-[14px] font-semibold leading-snug">{issue.title}</h3>
+          <p className="text-pretty text-[13px] leading-relaxed text-muted-foreground">{issue.body}</p>
+        </div>
+      </header>
+      <div role="radiogroup" aria-label={`How to fix: ${issue.title}`} className="flex flex-col gap-1.5">
+        {issue.options.map((option) => {
+          const checked = option.id === selected
+          return (
+            <button
+              key={option.id}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              onClick={() => onSelect(option.id)}
+              className={cn(
+                'flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors hover:border-primary/50',
+                checked ? 'border-primary bg-secondary/60' : 'bg-background',
+              )}
+            >
+              <span
+                className={cn(
+                  'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2',
+                  checked ? 'border-primary' : 'border-muted-foreground/40',
+                )}
+                aria-hidden="true"
+              >
+                {checked && <span className="size-1.5 rounded-full bg-primary" />}
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <span className="flex items-center gap-2 text-[13px] font-medium leading-snug">
+                  {option.label}
+                  {option.recommended && (
+                    <span className="rounded bg-secondary px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-primary">
+                      Suggested
+                    </span>
+                  )}
+                </span>
+                <span className="text-[12px] leading-relaxed text-muted-foreground">{option.detail}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <button
+        type="button"
+        onClick={onApply}
+        className="self-end text-[13px] font-semibold text-primary hover:underline"
+      >
+        Apply this fix
+      </button>
+    </article>
+  )
+}
+
+function Resolved() {
+  const { snap, nowMin, undo, canUndo, remindersOn, setRemindersOn } = useScenario()
+  const logged = minutesForDay(snap.entries, YESTERDAY_INDEX, nowMin, 'logged')
+  const planned = minutesForDay(snap.entries, YESTERDAY_INDEX, nowMin, 'planned')
+  const diff = logged - planned
+  const matches = Math.abs(diff) < 1
+
+  return (
+    <div className="flex flex-col gap-5 p-5 animate-in fade-in">
+      <div className="flex flex-col items-start gap-3">
+        <span className="flex size-11 items-center justify-center rounded-full bg-secondary text-primary">
+          <CircleCheck className="size-6" aria-hidden="true" />
+        </span>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-balance text-[20px] font-semibold leading-tight">Thursday is ready to bill</h2>
+          <p className="text-[13px] leading-relaxed text-muted-foreground">
+            {matches
+              ? 'Every minute is counted once, and the day matches your plan.'
+              : `Every minute is counted once. You logged ${fmtDur(Math.abs(diff))} ${diff < 0 ? 'less' : 'more'} than planned.`}
+          </p>
+        </div>
+      </div>
+
+      <dl className="flex flex-col divide-y rounded-xl border text-[14px]">
+        <div className="flex items-center justify-between px-4 py-2.5">
+          <dt className="text-muted-foreground">Logged</dt>
+          <dd className="font-semibold tabular-nums text-project">{fmtDur(logged)}</dd>
+        </div>
+        <div className="flex items-center justify-between px-4 py-2.5">
+          <dt className="text-muted-foreground">Planned</dt>
+          <dd className="font-medium tabular-nums">{fmtDur(planned)}</dd>
+        </div>
+        <div className="flex items-center justify-between px-4 py-2.5">
+          <dt className="text-muted-foreground">
+            Billable · {PROJECT.name} · ${PROJECT.rate}/h
+          </dt>
+          <dd className="font-semibold tabular-nums">{fmtMoney((logged / 60) * PROJECT.rate)}</dd>
+        </div>
+      </dl>
+
+      <div className="flex items-center justify-between">
+        <p className="flex items-center gap-2 text-[13px] text-foreground/80">
+          <Smartphone className="size-4 text-primary" aria-hidden="true" />
+          Same record on your iPhone
+          <Check className="size-4 text-primary" aria-hidden="true" />
+        </p>
+        {canUndo && (
+          <button
+            type="button"
+            onClick={() => undo('web')}
+            className="flex items-center gap-1 text-[13px] font-medium text-muted-foreground hover:text-primary"
+          >
+            <Undo2 className="size-3.5" aria-hidden="true" />
+            Undo
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-xl bg-muted p-4">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Keep tomorrow clean</p>
+        <div className="flex items-start gap-3">
+          <div className="flex flex-1 flex-col gap-1">
+            <p id="nudge-label" className="text-[14px] font-medium leading-snug">
+              Nudge me when a plan ends and a timer is still running
+            </p>
+            <p className="text-[12px] leading-relaxed text-muted-foreground">
+              {"Sent to your phone. Stop the timer at the plan's end time, right from the notification."}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={remindersOn}
+            aria-labelledby="nudge-label"
+            onClick={() => setRemindersOn(!remindersOn)}
+            className={cn(
+              'relative mt-0.5 h-6 w-10 shrink-0 rounded-full transition-colors',
+              remindersOn ? 'bg-primary' : 'bg-muted-foreground/30',
+            )}
+          >
+            <span
+              className={cn(
+                'absolute top-0.5 size-5 rounded-full bg-background shadow transition-transform',
+                remindersOn ? 'translate-x-[18px]' : 'translate-x-0.5',
+              )}
+            />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function FixPanel({ activeKind, onClose }: { activeKind: IssueKind | null; onClose: () => void }) {
+  const { snap, issues, nowMin, commit } = useScenario()
+  const [choices, setChoices] = useState<Choices>({})
+
+  const preview = useMemo(() => applyAll(snap, nowMin, choices), [snap, nowMin, choices])
+  const before = minutesForDay(snap.entries, YESTERDAY_INDEX, nowMin, 'logged')
+  const after = minutesForDay(preview.entries, YESTERDAY_INDEX, nowMin, 'logged')
+  const planned = minutesForDay(snap.entries, YESTERDAY_INDEX, nowMin, 'planned')
+
+  return (
+    <aside aria-label="Review yesterday" className="flex w-[372px] shrink-0 flex-col border-l bg-background">
+      <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
+        <div className="flex flex-col gap-0.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Review yesterday</p>
+          <h2 className="text-[18px] font-semibold">Thursday, Dec 17</h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close review panel"
+          className="flex size-8 items-center justify-center rounded-full hover:bg-secondary hover:text-primary"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      {issues.length === 0 ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <Resolved />
+        </div>
+      ) : (
+        <>
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-muted/60 p-4">
+            <p className="text-pretty px-1 text-[13px] leading-relaxed text-foreground/80">
+              {issues.length === 1 ? '1 thing looks off' : `${issues.length} things look off`} before you can bill
+              this day. We picked the likely fix — change it if we guessed wrong.
+            </p>
+            {issues.map((issue) => (
+              <IssueCard
+                key={issue.id}
+                issue={issue}
+                active={issue.kind === activeKind}
+                selected={chosenOption(issue, choices)}
+                onSelect={(id) => setChoices((c) => ({ ...c, [issue.kind]: id }))}
+                onApply={() =>
+                  commit('web', 'Thursday updated on the web', applyOption(snap, issue, chosenOption(issue, choices)))
+                }
+              />
+            ))}
+          </div>
+          <div className="flex flex-col gap-3 border-t px-5 py-4">
+            <div className="flex items-center justify-between text-[13px]">
+              <span className="text-muted-foreground">Thursday</span>
+              <span className="flex items-center gap-2 tabular-nums">
+                <span className="text-warning line-through">{fmtDur(before)}</span>
+                <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                <span className="font-semibold text-project">{fmtDur(after)}</span>
+                <span className="text-muted-foreground">/ {fmtDur(planned)} planned</span>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => commit('web', 'Thursday fixed on the web', preview)}
+              className="flex h-11 items-center justify-center gap-2 rounded-lg bg-primary text-[15px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              <Check className="size-4" aria-hidden="true" />
+              {issues.length === 1 ? 'Apply fix' : `Apply all ${issues.length} fixes`}
+            </button>
+          </div>
+        </>
+      )}
+    </aside>
+  )
+}
